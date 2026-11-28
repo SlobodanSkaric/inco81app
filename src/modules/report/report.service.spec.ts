@@ -5,6 +5,7 @@ import { ReportService } from './report.service';
 import { TimeOfWorke } from 'src/entitets/entities/TimeOfWorke';
 import { Users } from 'src/entitets/entities/Users';
 import { Role } from 'src/common/enums/role.enum';
+import { calendarRangeBounds, formatCalendarDate } from 'src/utils/data.utils';
 
 let finishCallback: (() => void) | null = null;
 
@@ -135,18 +136,19 @@ describe('ReportService', () => {
   });
 
   it('builds an overlap query for the requested report period', async () => {
+    const { start: rangeStart, end: rangeEnd } = calendarRangeBounds('2026-04-01', '2026-04-30');
     await service.createPdfReport(reportDto, reportDto.adminId, Role.ADMIN);
 
     expect(timeOfWorkRepository.createQueryBuilder).toHaveBeenCalledWith('time_of_worke');
     expect(queryBuilder.where).toHaveBeenCalledWith('time_of_worke.user_id = :userId', { userId: 7 });
     expect(queryBuilder.andWhere).toHaveBeenNthCalledWith(1, 'time_of_worke.checked_in IS NOT NULL');
     expect(queryBuilder.andWhere).toHaveBeenNthCalledWith(2, 'time_of_worke.checked_out IS NOT NULL');
-    expect(queryBuilder.andWhere).toHaveBeenNthCalledWith(3, 'DATE(time_of_worke.checked_in) <= :endDate', {
-      endDate: '2026-04-30',
+    expect(queryBuilder.andWhere).toHaveBeenNthCalledWith(3, 'time_of_worke.status = 0');
+    expect(queryBuilder.andWhere).toHaveBeenNthCalledWith(4, 'time_of_worke.checked_in <= :rangeEnd', {
+      rangeEnd,
     });
-    expect(queryBuilder.andWhere).toHaveBeenNthCalledWith(4, 'time_of_worke.status = 0');
-    expect(queryBuilder.andWhere).toHaveBeenNthCalledWith(5, 'DATE(time_of_worke.checked_out) >= :startDate', {
-      startDate: '2026-04-01',
+    expect(queryBuilder.andWhere).toHaveBeenNthCalledWith(5, 'time_of_worke.checked_out >= :rangeStart', {
+      rangeStart,
     });
   });
 
@@ -179,19 +181,19 @@ describe('ReportService', () => {
   });
 
   it('uses checked_in date instead of dateAndTime in the PDF', async () => {
-    const checkedIn = new Date(Date.UTC(2026, 3, 10, 8, 5));
+    const checkedIn = new Date(2026, 3, 10, 8, 5);
     queryBuilder.getMany.mockResolvedValue([
       {
         checked_in: checkedIn,
-        checked_out: new Date(Date.UTC(2026, 3, 10, 16, 9)),
-        dateAndTime: new Date(Date.UTC(2026, 3, 9)),
+        checked_out: new Date(2026, 3, 10, 16, 9),
+        dateAndTime: new Date(2026, 3, 9),
       },
     ]);
 
     await service.createPdfReport(reportDto, reportDto.adminId, Role.ADMIN);
 
     expect(mockDoc.text).toHaveBeenCalledWith(
-      expect.stringContaining(`Datum: ${checkedIn.toISOString().split('T')[0]}`),
+      expect.stringContaining(`Datum: ${formatCalendarDate(checkedIn)}`),
     );
     expect(mockDoc.text).not.toHaveBeenCalledWith(
       expect.stringContaining('Datum: 2026-04-09'),

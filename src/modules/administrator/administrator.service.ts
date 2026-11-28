@@ -7,7 +7,7 @@ import { AdministratorAddDto } from './dto/administrator.add.dto';
 import * as bcrypt from "bcrypt";
 import { EditUserTimeOfWorkDto } from './dto/edit.user.timeofwork.dto';
 import { TimeOfWorke } from 'src/entitets/entities/TimeOfWorke';
-import { dataUtils } from 'src/utils/data.utils';
+import { calendarDateKey, calendarRangeBounds, dataUtils } from 'src/utils/data.utils';
 import { DeleteUserTimeOfWorkDto } from './dto/delete.user.timeofwork';
 import { Users } from 'src/entitets/entities/Users';
 import { Vacations } from 'src/entitets/entities/Vacations';
@@ -18,7 +18,6 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { SessionsRevokedEvent } from '../../common/events/auth.events';
 import { CacheIvalidationEvent } from 'src/common/events/cahce.events';
 import { VACATION_DECISION_STATUSES, VacationStatus } from '../vacation/dto/vacation.status.enum';
-import { calendarDateKey } from 'src/utils/data.utils';
 import { VacationService } from '../vacation/vacation.service';
 import { VactionRequestUpdatedEvent } from '../vacation/events/vaction.events.def';
 import { softDeleteEmail, softDeletePhone } from 'src/utils/soft.delete.identity';
@@ -221,8 +220,10 @@ export class AdministratorService {
         }
         
         try {
+            const { start: dayStart, end: dayEnd } = calendarRangeBounds(checkedInDay, checkedInDay);
             const result = await this.timeOfWorkeEntitets.createQueryBuilder("time_of_works")
-                .where("DATE(time_of_works.checked_in) = :checked_in", { checked_in: checkedInDay })
+                .where("time_of_works.checked_in >= :dayStart", { dayStart })
+                .andWhere("time_of_works.checked_in <= :dayEnd", { dayEnd })
                 .andWhere("time_of_works.user_id = :userId", { userId: data.userId })
                 .andWhere("time_of_works.status = :status", { status: 0 })
                 .orderBy("time_of_works.checked_in", "ASC")
@@ -258,8 +259,10 @@ export class AdministratorService {
                 return checkedInDay;
             }
             
+            const { start: dayStart, end: dayEnd } = calendarRangeBounds(checkedInDay, checkedInDay);
             const result = await this.timeOfWorkeEntitets.createQueryBuilder("time_of_works")
-                .where("DATE(time_of_works.checked_in) = :checked_in", { checked_in: checkedInDay })
+                .where("time_of_works.checked_in >= :dayStart", { dayStart })
+                .andWhere("time_of_works.checked_in <= :dayEnd", { dayEnd })
                 .andWhere("time_of_works.user_id = :userId", { userId: data.userId })
                 .andWhere("time_of_works.status = :status", { status: 0 })
                 .andWhere("time_of_works.checked_out IS NULL")
