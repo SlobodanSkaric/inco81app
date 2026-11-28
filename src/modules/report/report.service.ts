@@ -10,7 +10,7 @@ import { generateRandomDocName } from 'src/misc/random.docname';
 import { ConfigService } from '@nestjs/config';
 import * as path from 'path';
 import { ApiResponse } from 'src/misc/api.response.dto';
-import { calendarDateKey, calendarRangeBounds, clippedOverlapMs } from 'src/utils/data.utils';
+import { calendarDateKey, calendarRangeBounds, clippedOverlapMs, formatCalendarDate } from 'src/utils/data.utils';
 import { Role } from 'src/common/enums/role.enum';
 
 @Injectable()
@@ -77,17 +77,16 @@ export class ReportService {
         doc.fontSize(14).text('Radni sati:', { underline: true });
         doc.moveDown();
 
+        const { start: rangeStart, end: rangeEnd } = calendarRangeBounds(startDate, endDate);
         const workEntries = await this.timeOfWorkRepository.createQueryBuilder("time_of_worke")
             .where("time_of_worke.user_id = :userId", { userId: report.userId })
             .andWhere("time_of_worke.checked_in IS NOT NULL")
             .andWhere("time_of_worke.checked_out IS NOT NULL")
-            .andWhere("DATE(time_of_worke.checked_in) <= :endDate", { endDate })
             .andWhere("time_of_worke.status = 0")
-            .andWhere("DATE(time_of_worke.checked_out) >= :startDate", { startDate })
+            .andWhere("time_of_worke.checked_in <= :rangeEnd", { rangeEnd })
+            .andWhere("time_of_worke.checked_out >= :rangeStart", { rangeStart })
             .getMany();
-        
 
-        const { start: rangeStart, end: rangeEnd } = calendarRangeBounds(startDate, endDate);
         const totalHours = workEntries.reduce((sum, entry) => {
             if (entry.checked_in && entry.checked_out) {
                 return sum + clippedOverlapMs(entry.checked_in, entry.checked_out, rangeStart, rangeEnd) / (1000 * 60 * 60);
@@ -108,7 +107,7 @@ export class ReportService {
                 const timeObjectCheckedIn = new Date(entry.checked_in);
                 const timeObjectCheckedOut = new Date(entry.checked_out);
 
-                doc.fontSize(10).text(`${ counter }. Datum: ${timeObjectCheckedIn.toISOString().split('T')[0]} - Pocetak: ${this.formatTime(timeObjectCheckedIn)} - Zavrsetak: ${this.formatTime(timeObjectCheckedOut)} - Sati: ${hoursWorked.toFixed(2)}`);
+                doc.fontSize(10).text(`${ counter }. Datum: ${formatCalendarDate(timeObjectCheckedIn)} - Pocetak: ${this.formatTime(timeObjectCheckedIn)} - Zavrsetak: ${this.formatTime(timeObjectCheckedOut)} - Sati: ${hoursWorked.toFixed(2)}`);
                 counter++;
             });
         }

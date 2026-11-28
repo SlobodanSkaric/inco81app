@@ -162,20 +162,22 @@ export class TimeofworkService {
             return new ApiResponse("error", 400, "End date must not be in the future");
         }
 
+        const { start: rangeStart, end: rangeEnd } = calendarRangeBounds(startDate, endDate);
         const timeOfWork = await this.timeOfWorksRepository.createQueryBuilder("time_of_worke")
         .where("time_of_worke.user_id = :userId", { userId: userId })
         .andWhere("time_of_worke.checked_in IS NOT NULL")
-        .andWhere("DATE(time_of_worke.checked_in) <= :endDate", { endDate })
         .andWhere("time_of_worke.status = 0")
-        .andWhere("(time_of_worke.checked_out IS NULL OR DATE(time_of_worke.checked_out) >= :startDate)",
-            { startDate })
+        .andWhere("time_of_worke.checked_in <= :rangeEnd", { rangeEnd })
+        .andWhere(
+            "(time_of_worke.checked_out IS NULL OR time_of_worke.checked_out >= :rangeStart)",
+            { rangeStart },
+        )
         .getMany();
         
         if(timeOfWork.length === 0){
             return {getOfTime: "0"}
         }
 
-        const { start: rangeStart, end: rangeEnd } = calendarRangeBounds(startDate, endDate);
         let sumTime = 0;
         let timeProblem: string[] = [];
 

@@ -83,3 +83,8 @@ export function clippedOverlapMs(
     const end = Math.min(shiftEnd.getTime(), rangeEnd.getTime());
     return Math.max(0, end - start);
 }
+
+/** YYYY-MM-DD u lokalnoj TZ (ne UTC kao toISOString). */
+export function formatCalendarDate(date: Date): string {
+    return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
+}
