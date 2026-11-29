@@ -15,7 +15,6 @@ const loginMeta: LoginMeta = { ip: '127.0.0.1', ua: 'jest' };
 
 const mockLoginAttemptsService = {
   assetorsNotLocked: jest.fn().mockResolvedValue(undefined),
-  registerFailer: jest.fn().mockResolvedValue(undefined),
   resetFailures: jest.fn().mockResolvedValue(undefined),
 };
 
@@ -124,7 +123,12 @@ describe('AuthServiceAdminstrator', () => {
     ).rejects.toMatchObject({
       status: HttpStatus.UNAUTHORIZED,
     });
-    expect(mockLoginAttemptsService.registerFailer).toHaveBeenCalled();
+    expect(mockLoginAttemptsService.assetorsNotLocked).toHaveBeenCalledWith(
+      'users',
+      'incorrect@gmail.com',
+      loginMeta.ip,
+    );
+    expect(mockLoginAttemptsService.resetFailures).not.toHaveBeenCalled();
   });
 
   it('Admin login with incorrect password', async () => {
@@ -137,7 +141,12 @@ describe('AuthServiceAdminstrator', () => {
         loginMeta,
       ),
     ).rejects.toBeInstanceOf(HttpException);
-    expect(mockLoginAttemptsService.registerFailer).toHaveBeenCalled();
+    expect(mockLoginAttemptsService.assetorsNotLocked).toHaveBeenCalledWith(
+      'users',
+      'slobodan.skaric@gmail.com',
+      loginMeta.ip,
+    );
+    expect(mockLoginAttemptsService.resetFailures).not.toHaveBeenCalled();
   });
 });
 
@@ -200,6 +209,8 @@ describe('AuthServiceUser', () => {
     await expect(
       service.userLogin({ email: 'incorrect@gmail.com', password: 'password' }, loginMeta),
     ).rejects.toMatchObject({ status: HttpStatus.UNAUTHORIZED });
+    expect(mockLoginAttemptsService.assetorsNotLocked).toHaveBeenCalled();
+    expect(mockLoginAttemptsService.resetFailures).not.toHaveBeenCalled();
   });
 
   it('User login with incorrect password', async () => {
@@ -212,6 +223,8 @@ describe('AuthServiceUser', () => {
         loginMeta,
       ),
     ).rejects.toBeInstanceOf(HttpException);
+    expect(mockLoginAttemptsService.assetorsNotLocked).toHaveBeenCalled();
+    expect(mockLoginAttemptsService.resetFailures).not.toHaveBeenCalled();
   });
 });
 
@@ -275,6 +288,8 @@ describe('Login superadministrators', () => {
         loginMeta,
       ),
     ).rejects.toMatchObject({ status: HttpStatus.UNAUTHORIZED });
+    expect(mockLoginAttemptsService.assetorsNotLocked).toHaveBeenCalled();
+    expect(mockLoginAttemptsService.resetFailures).not.toHaveBeenCalled();
   });
 
   it('Login superadministrators with incorect password', async () => {
@@ -287,5 +302,7 @@ describe('Login superadministrators', () => {
         loginMeta,
       ),
     ).rejects.toBeInstanceOf(HttpException);
+    expect(mockLoginAttemptsService.assetorsNotLocked).toHaveBeenCalled();
+    expect(mockLoginAttemptsService.resetFailures).not.toHaveBeenCalled();
   });
 });

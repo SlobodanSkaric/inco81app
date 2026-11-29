@@ -46,7 +46,7 @@ export class AuthService {
         let user: any = null;
 
         if(role === Role.CUSTOMER){
-            user = await this.customersService.getByEmail(email) as Customers | null;
+            user = await this.customersService.getByEmail(email);
         }else{
             user = await this.authUserServices.getUserByEmail(email) as Users | null;
         }
@@ -54,7 +54,6 @@ export class AuthService {
         const passwordChecked = await bcrypt.compare(password, user?.password || AuthService.DUMMY_HASH);
 
         if(!user || !passwordChecked || user.role !== role){
-            await this.loginAttemptsService.registerFailer(scope, email, ip);
             throw new HttpException("Invalid credentials", HttpStatus.UNAUTHORIZED);
         }
 
@@ -62,7 +61,6 @@ export class AuthService {
         const userNotVisible = role !== Role.CUSTOMER && user.visibility === 0;
 
         if(inactiveCustomer || userNotVisible){
-            await this.loginAttemptsService.registerFailer(scope, email, ip);
             throw new HttpException("Invalid credentials", HttpStatus.UNAUTHORIZED);
         }
 
@@ -136,7 +134,7 @@ export class AuthService {
     }
 
     async refresh(payload: {id: number, role: Role, sid: string, jti: string}, ipuaData: LoginMeta){
-        const account = payload.role === Role.CUSTOMER ? await this.customersService.findCustomerInActive(payload.id) as Customers | null : await this.authUserServices.findByIdAndRole(payload.id, payload.role) as Users | null;
+        const account = payload.role === Role.CUSTOMER ? await this.customersService.findCustomerInActive(payload.id) : await this.authUserServices.findByIdAndRole(payload.id, payload.role) as Users | null;
 
         if(!account || (account instanceof Users && account.visibility === 0)){
             await this.refreshSessionService.invalidate(payload.sid);
