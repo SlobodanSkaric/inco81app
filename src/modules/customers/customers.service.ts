@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, InternalServerErrorException, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Customers } from 'src/entitets/entities/Customers';
@@ -16,6 +16,7 @@ import { Role } from 'src/common/enums/role.enum';
 
 @Injectable()
 export class CustomersService {
+    private readonly logger = new Logger(CustomersService.name);
     constructor(
         @InjectRepository(Customers) private readonly customersRepository: Repository<Customers>,
         private readonly eventEmmiter: EventEmitter2,
@@ -50,7 +51,8 @@ export class CustomersService {
             
             return customers;
         }catch(error){
-            return null;
+            this.logger.error(`Error getting customer by email: ${email}`, error);
+            throw new InternalServerErrorException("Database query failed");
         }
     }
 
@@ -147,11 +149,12 @@ export class CustomersService {
                 savedCustomer.phoneNumber ? savedCustomer.phoneNumber : "",
                 savedCustomer.address ? savedCustomer.address : ""
             );
-        }catch(error){
-            if(error.code === "ER_DUP_ENTRY"){
+        }catch(error: unknown){
+            if(typeof error === "object" && error !== null && "code" in error && (error as { code: string }).code === "ER_DUP_ENTRY"){
                 return new ApiResponse("error", 409, "Customer with this email already exists");
             }
-            return new ApiResponse("error", 500, "Database query failed");
+            this.logger.error(`Error adding customer: ${customer.customerName}`, error);
+            throw new InternalServerErrorException("Database query failed");
         }
     }
 
@@ -163,7 +166,8 @@ export class CustomersService {
             }
             return customer;
         }catch(error){
-            return null;
+            this.logger.error(`Error finding customer in active: ${customerId}`, error);
+            throw new InternalServerErrorException("Database query failed");
         }
     }
 
