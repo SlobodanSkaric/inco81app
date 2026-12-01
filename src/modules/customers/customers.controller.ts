@@ -11,6 +11,8 @@ import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ApiAuth, ApiResult } from 'src/common/decorators/swagger.decorator';
 import { GetCustomerOrdersDto } from './dtos/get.cstomers,orders.dto';
 import { SetCustomerActiveDto } from './dtos/set.customer.active.dto';
+import { Permissions } from '../../common/decorators/permissions.decorator';
+import { Premissions } from '../../common/enums/premisions.enums';
 
 @ApiTags('customers')
 @Controller('customers')
@@ -23,6 +25,7 @@ export class CustomersController {
     @UseInterceptors(CacheRedisIntrceptor)
     @Get("all")
     @Roles("administrator", "superadministrator")
+    @Permissions(Premissions.READ)
     async getAllCustomers() {
         return await this.customersService.findAllCustomers();
     }
@@ -34,6 +37,7 @@ export class CustomersController {
     @UseInterceptors(CacheRedisIntrceptor)
     @Get("")
     @Roles("customer")
+    @Permissions(Premissions.READ)
     async getCustomer(@Req() req: Request): Promise<GetCustomersDto | ApiResponse | any>{
         return await this.customersService.findCustomersById(req.user.id);
     }
@@ -43,6 +47,7 @@ export class CustomersController {
     @ApiResult(GetCustomerOrdersDto)
     @Get("order")
     @Roles("customer")
+    @Permissions(Premissions.READ)
     async getCustomerWithOrders(@Req() req: Request): Promise<GetCustomerOrdersDto | ApiResponse | any>{
         return await this.customersService.findCustomersOrdes(req.user.id);
     }
@@ -53,6 +58,7 @@ export class CustomersController {
     @UseInterceptors(CacheRedisIntrceptor)
     @Get(":id")
     @Roles("administrator", "superadministrator")
+    @Permissions(Premissions.READ)
     async getCustomerById(@Param("id", ParseIntPipe) id: number) {
         return await this.customersService.findCustomersById(id);
     }
@@ -62,6 +68,7 @@ export class CustomersController {
     @ApiResult(GetCustomersDto, { status: 201 })
     @Post("save")
     @Roles("administrator", "superadministrator")
+    @Permissions(Premissions.CREATE)
     async addCustomer(@Body() customer: AddCustomersDto): Promise<GetCustomersDto | ApiResponse> {
         return await this.customersService.addCustomers(customer);
     }
@@ -71,6 +78,7 @@ export class CustomersController {
     @ApiResult(GetCustomersDto, { status: 201 })
     @Post("set-active")
     @Roles("administrator", "superadministrator")
+    @Permissions(Premissions.UPDATE)
     async setCustomerActive(
         @Body() body: SetCustomerActiveDto,
     ): Promise<GetCustomersDto | ApiResponse> {
