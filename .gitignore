@@ -4,6 +4,10 @@
 /build
 /tmp
 
+# Lokalne AI smernice (ne commit-uj)
+AI_RULES.md
+.cursor/rules/ai-rules.mdc
+
 # Logs
 logs
 *.log

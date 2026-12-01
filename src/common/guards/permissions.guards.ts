@@ -28,6 +28,7 @@ export class PermissionsGuards implements CanActivate {
         ]);
 
         if (!requestPermissions || requestPermissions.length === 0) {
+            //throw new ForbiddenException("Missing required permissions");
             return true;
         }
 

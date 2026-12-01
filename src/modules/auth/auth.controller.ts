@@ -13,9 +13,9 @@ import { clearAuthCookies, setAuthCookies } from './auth.cookies';
 import { Role } from 'src/common/enums/role.enum';
 import { Public } from 'src/common/decorators/public.decorator';
 import { GetUserAgent } from '../../common/decorators/ua.decorator';
+import { Roles } from '../../common/decorators/role.decorator';
 
 @ApiTags('auth')
-@Public()
 @Controller('auth')
 export class AuthController {
     constructor(
@@ -26,6 +26,7 @@ export class AuthController {
     @ApiResult(undefined, { status: 201 })
     @Throttle({ default: { limit: 20, ttl: 60000 } })
     @Post("administrator")
+    @Public()
     async administratorLogin(@Body() data: AuthDto, @Res({ passthrough: true }) res: Response, @GetIp() ip: string, @GetUserAgent() ua: string):Promise<{message: string} | AuthLoginDto | ApiResponse | any>{             
           
            const ipuaData = {
@@ -48,6 +49,7 @@ export class AuthController {
 
     @ApiOperation({ summary: 'Administrator logout', description: 'Clears auth cookies.' })
     @Post("administrator/logout")
+    @Roles("administrator")
     async logut(@Req() req: Request, @Res({ passthrough: true }) res: Response): Promise<{message: string}>{
         await this.authService.logout({
             refreshToken: req.cookies?.refresh_token,
@@ -61,6 +63,7 @@ export class AuthController {
     @ApiResult(undefined, { status: 201 })
     @Throttle({ default: { limit: 20, ttl: 60000 } })
     @Post("user")
+    @Public()
     async userLogin(@Body() data: AuthDto, @Req() req: Request, @Res({ passthrough: true}) res: Response, @GetIp() ip: string, @GetUserAgent() ua: string): Promise<AuthLoginDto | ApiResponse | any>{
         const ipuaData = {
             ip: ip,
@@ -81,6 +84,7 @@ export class AuthController {
 
     @ApiOperation({ summary: 'User logout', description: 'Clears auth cookies.' })
     @Post("user/logout")
+    @Roles("user")
     async userLogout(@Req() req: Request, @Res({ passthrough: true }) res: Response): Promise<{message: string}>{
         await this.authService.logout({
             refreshToken: req.cookies?.refresh_token,
@@ -95,6 +99,7 @@ export class AuthController {
     @ApiResult(undefined, { status: 201 })
     @Throttle({ default: { limit: 20, ttl: 60000 } })
     @Post("superadministrators/login")
+    @Public()
     async loginSuperAdministrators(@Body() superadminsData: AuthDto, @Req() req: Request,@GetIp() ip:string ,@GetUserAgent() ua: string, @Res({ passthrough: true }) res: Response): Promise<{message: string} |any> {
         
         const ipuaData = {
@@ -115,6 +120,7 @@ export class AuthController {
 
     @ApiOperation({ summary: 'Superadministrator logout', description: 'Clears auth cookies.' })
     @Post("superadministrators/logout")
+    @Roles("superadministrator")
     async logoutSuperAdministrators(@Req() req: Request, @Res({ passthrough: true }) res: Response): Promise<{message: string}> {
         await this.authService.logout({
             refreshToken: req.cookies?.refresh_token,
@@ -128,6 +134,7 @@ export class AuthController {
     @ApiResult(undefined, { status: 201 })
     @Throttle({ default: { limit: 5, ttl: 60000 } })
     @Post("customers/login")
+    @Public()
     async loginCustomers(@Body() customersData: AuthDto, @Req() req: Request, @GetIp() ip: string, @GetUserAgent() ua: string, @Res({ passthrough: true }) res: Response): Promise<{message: string} | any>{
     
         const ipuaData = {
@@ -150,6 +157,7 @@ export class AuthController {
     @Throttle({ default: { limit: 30, ttl: 60000 } })
     @UseGuards(JwtRefreshGuards)
     @Post("refresh")
+    @Public()
     async refresh(@Req() req: Request & { user: { id: number; role: Role; sid: string; jti: string } }, @Res({ passthrough: true }) res: Response, @GetIp() ip: string, @GetUserAgent() ua: string) {
         const tokens = await this.authService.refresh(req.user, {ip, ua});
         setAuthCookies(res, tokens);
@@ -158,6 +166,7 @@ export class AuthController {
 
     @ApiOperation({ summary: 'Customer logout', description: 'Clears auth cookies.' })
     @Post("customers/logout")
+    @Roles("customer")
     async logoutCustomers(@Req() req: Request, @Res({ passthrough: true }) res: Response): Promise<{message: string}>{
         await this.authService.logout({
             refreshToken: req.cookies?.refresh_token,
