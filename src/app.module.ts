@@ -27,9 +27,9 @@ import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { RequestLogInterceptor } from './common/interceptors/request.log.interceptor';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { ApiResponseInterceptor } from './common/interceptors/api.response.interceptor';
-import { PermissionsGuards } from './common/guards/permissions.guards';
+import { PermissionsGuards } from './common/guards/permissions.guard';
 import { JwtAuthGuards } from './modules/auth/jwtAuthGuards';
-import { RoleGuards } from './common/guards/roles.guards';
+import { RoleGuards } from './common/guards/roles.guard';
 import { ScheduleModule } from '@nestjs/schedule';
 
 const templatesDir = existsSync(join(process.cwd(), 'dist/templates'))

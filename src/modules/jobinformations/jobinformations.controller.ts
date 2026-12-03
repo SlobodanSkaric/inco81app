@@ -7,7 +7,7 @@ import { AddJobinfoDto } from './dtos/add.jobinfo.dto';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ApiAuth, ApiResult } from 'src/common/decorators/swagger.decorator';
 import { Request } from 'express';
-import { Permissions } from '../../common/decorators/permissions.decorator';
+import { PremissionsDecorator } from '../../common/decorators/permissions.decorator';
 import { Premissions } from '../../common/enums/premisions.enums';
 
 @ApiTags('jobinformations')
@@ -20,7 +20,7 @@ export class JobinformationsController {
     @ApiResult(JobInformations, { isArray: true })
     @Get("all")
     @Roles("administrator","user","superadministrator")
-    @Permissions(Premissions.READ)
+    @PremissionsDecorator(Premissions.READ)
     async getAllJobInformations(@Req() req: Request): Promise<JobInformations[] | ApiResponse>{
         return await this.jobinfo.findAllJob(req.user.id, req.user.role);
     }
@@ -30,7 +30,7 @@ export class JobinformationsController {
     @ApiResult(JobInformations)
     @Get("job/:id")
     @Roles("administrator","user","superadministrator")
-    @Permissions(Premissions.READ)
+    @PremissionsDecorator(Premissions.READ)
     async getJobById(@Param("id", ParseIntPipe) id: number, @Req() req: Request): Promise<JobInformations | ApiResponse>{
         return await this.jobinfo.getJobById(id, req.user.id, req.user.role);
     }
@@ -40,7 +40,7 @@ export class JobinformationsController {
     @ApiResult(JobInformations, { status: 201 })
     @Post("add")
     @Roles("administrator", "superadministrator")
-    @Permissions(Premissions.CREATE)
+    @PremissionsDecorator(Premissions.CREATE)
     async saveJobInformations(@Body() data: AddJobinfoDto, @Req() req: Request): Promise<JobInformations | ApiResponse>{
         return await this.jobinfo.addJobs(data, req.user.id, req.user.role);
     }

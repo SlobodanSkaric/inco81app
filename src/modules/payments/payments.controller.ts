@@ -7,6 +7,8 @@ import { IsInt, IsOptional, IsPositive, IsString, MaxLength } from 'class-valida
 import { ApiResponse } from 'src/misc/api.response.dto';
 import { Orders } from 'src/entitets/entities/Orders';
 import { Request } from 'express';
+import { PremissionsDecorator } from '../../common/decorators/permissions.decorator';
+import { Premissions } from '../../common/enums/premisions.enums';
 
 class MarkOrderPaidDto {
     @IsInt()
@@ -29,6 +31,7 @@ export class PaymentsController {
     @ApiResult(Orders, { status: 201 })
     @Post('mark-paid')
     @Roles('administrator', 'superadministrator')
+    @PremissionsDecorator(Premissions.UPDATE)
     async markPaid(
         @Body() body: MarkOrderPaidDto,
         @Req() req: Request,

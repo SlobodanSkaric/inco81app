@@ -9,7 +9,7 @@ import { Request } from 'express';
 import { EditOrdersStatusDto } from './dtos/edit.orders.status.dto';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ApiAuth, ApiResult } from 'src/common/decorators/swagger.decorator';
-import { Permissions } from '../../common/decorators/permissions.decorator';
+import { PremissionsDecorator } from '../../common/decorators/permissions.decorator';
 import { Premissions } from '../../common/enums/premisions.enums';
 
 @ApiTags('orders')
@@ -24,7 +24,7 @@ export class OrdersController {
     @ApiResult(OrderGetAllDto, { isArray: true })
     @Get("/all")
     @Roles("administrator", "superadministrator")
-    @Permissions(Premissions.READ)
+    @PremissionsDecorator(Premissions.READ)
     async getAllOrders(): Promise<OrderGetAllDto[] | ApiResponse>{
         return await this.ordersService.getAllOrders();
     }
@@ -34,7 +34,7 @@ export class OrdersController {
     @ApiResult(OrderGetAllDto)
     @Get("/:id")
     @Roles("administrator", "superadministrator")
-    @Permissions(Premissions.READ)
+    @PremissionsDecorator(Premissions.READ)
     async getOrderById(@Param("id", ParseIntPipe) id: number): Promise<OrderGetAllDto | ApiResponse>{
         return await this.ordersService.getOrderById(id);
     }
@@ -44,7 +44,7 @@ export class OrdersController {
     @ApiResult(OrderGetAllDto, { status: 201 })
     @Post("/createorders")
     @Roles("customer")
-    @Permissions(Premissions.CREATE)
+    @PremissionsDecorator(Premissions.CREATE)
     async createOrder(@Body() order: OrderAddDto, @Req() req: Request): Promise<OrderGetAllDto | ApiResponse>{
         const userId = req.user.id;
         return await this.ordersService.addOrder(order, userId);
@@ -55,7 +55,7 @@ export class OrdersController {
     @ApiResult(undefined, { status: 201 })
     @Post("/deleteorders")
     @Roles("customer")
-    @Permissions(Premissions.DELETE)
+    @PremissionsDecorator(Premissions.UPDATE)
     async deleteOrderForCustomer(@Body() deleteData: OrderDeleteDto, @Req() req: Request): Promise<ApiResponse>{
         return await this.ordersService.delteOrderForCustomer(deleteData.orderId, req.user.id);
     }
@@ -65,7 +65,7 @@ export class OrdersController {
     @ApiResult(OrderGetAllDto, { status: 201 })
     @Post("/changestatus/")
     @Roles("administrator", "superadministrator")
-    @Permissions(Premissions.UPDATE)
+    @PremissionsDecorator(Premissions.UPDATE)
     async changeOrderStatus(@Body() order: EditOrdersStatusDto): Promise<OrderGetAllDto | ApiResponse>{
         return await this.ordersService.changeOrderStatus(order.orderId, order.orderStatus);
     }
@@ -75,7 +75,7 @@ export class OrdersController {
     @ApiResult(undefined, { status: 201 })
     @Post("/deleteorders/admin")
     @Roles("administrator", "superadministrator")
-    @Permissions(Premissions.DELETE)
+    @PremissionsDecorator(Premissions.DELETE)
     async deleteOrderForAdmin(@Body() deleteData: OrderDeleteDto): Promise<ApiResponse>{
         return await this.ordersService.deleteOrderForAdmin(deleteData.orderId);
     }

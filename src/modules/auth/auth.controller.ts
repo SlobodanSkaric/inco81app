@@ -14,6 +14,7 @@ import { Role } from 'src/common/enums/role.enum';
 import { Public } from 'src/common/decorators/public.decorator';
 import { GetUserAgent } from '../../common/decorators/ua.decorator';
 import { Roles } from '../../common/decorators/role.decorator';
+import { SkipPermissions } from '../../common/decorators/logout.decorator';
 
 @ApiTags('auth')
 @Controller('auth')
@@ -50,6 +51,7 @@ export class AuthController {
     @ApiOperation({ summary: 'Administrator logout', description: 'Clears auth cookies.' })
     @Post("administrator/logout")
     @Roles("administrator")
+    @SkipPermissions()
     async logut(@Req() req: Request, @Res({ passthrough: true }) res: Response): Promise<{message: string}>{
         await this.authService.logout({
             refreshToken: req.cookies?.refresh_token,
@@ -85,6 +87,7 @@ export class AuthController {
     @ApiOperation({ summary: 'User logout', description: 'Clears auth cookies.' })
     @Post("user/logout")
     @Roles("user")
+    @SkipPermissions()
     async userLogout(@Req() req: Request, @Res({ passthrough: true }) res: Response): Promise<{message: string}>{
         await this.authService.logout({
             refreshToken: req.cookies?.refresh_token,
@@ -121,6 +124,7 @@ export class AuthController {
     @ApiOperation({ summary: 'Superadministrator logout', description: 'Clears auth cookies.' })
     @Post("superadministrators/logout")
     @Roles("superadministrator")
+    @SkipPermissions()
     async logoutSuperAdministrators(@Req() req: Request, @Res({ passthrough: true }) res: Response): Promise<{message: string}> {
         await this.authService.logout({
             refreshToken: req.cookies?.refresh_token,
@@ -167,6 +171,7 @@ export class AuthController {
     @ApiOperation({ summary: 'Customer logout', description: 'Clears auth cookies.' })
     @Post("customers/logout")
     @Roles("customer")
+    @SkipPermissions()
     async logoutCustomers(@Req() req: Request, @Res({ passthrough: true }) res: Response): Promise<{message: string}>{
         await this.authService.logout({
             refreshToken: req.cookies?.refresh_token,

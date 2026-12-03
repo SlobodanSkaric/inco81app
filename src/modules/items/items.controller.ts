@@ -9,7 +9,7 @@ import { RedisService } from '../redis/redis.service';
 import { CacheRedisIntrceptor } from 'src/common/interceptors/cache.redis.interceptor';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ApiAuth, ApiResult } from 'src/common/decorators/swagger.decorator';
-import { Permissions } from '../../common/decorators/permissions.decorator';
+import { PremissionsDecorator } from '../../common/decorators/permissions.decorator';
 import { Premissions } from '../../common/enums/premisions.enums';
 
 @ApiTags('items')
@@ -26,7 +26,7 @@ export class ItemsController {
     @UseInterceptors(CacheRedisIntrceptor)
     @Get("all")
     @Roles("administrator", "superadministrator", "customer")
-    @Permissions(Premissions.READ)
+    @PremissionsDecorator(Premissions.READ)
     async getAllItems(): Promise<GetItemsDto[] | ApiResponse> {
         const items =  await this.itemsService.findAllItems();
         return items;
@@ -37,7 +37,7 @@ export class ItemsController {
     @UseInterceptors(CacheRedisIntrceptor)
     @Get(":id")
     @Roles("administrator", "superadministrator", "customer")
-    @Permissions(Premissions.READ)
+    @PremissionsDecorator(Premissions.READ)
     async getItemById(@Param("id", ParseIntPipe) id: number): Promise<GetItemsDto | ApiResponse> {
         const item = await this.itemsService.getItemsById(id);
         return item;
@@ -47,7 +47,7 @@ export class ItemsController {
     @ApiResult(GetItemsDto, { status: 201 })
     @Post("save")
     @Roles("administrator", "superadministrator")
-    @Permissions(Premissions.CREATE)
+    @PremissionsDecorator(Premissions.CREATE)
     async addItem(@Body() item: AddItemsDto): Promise<GetItemsDto | ApiResponse> {
         return await this.itemsService.addItems(item);
     }
@@ -56,7 +56,7 @@ export class ItemsController {
     @ApiResult(GetItemsDto, { status: 201 })
     @Post("update")
     @Roles("administrator", "superadministrator")
-    @Permissions(Premissions.UPDATE)
+    @PremissionsDecorator(Premissions.UPDATE)
     async updateItem(@Body() item: UpdateItemsDto): Promise<GetItemsDto | ApiResponse> {
         return await this.itemsService.updateItem(item);
     }
