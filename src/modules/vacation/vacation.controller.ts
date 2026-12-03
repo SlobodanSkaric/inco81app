@@ -8,6 +8,8 @@ import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ApiAuth, ApiResult } from 'src/common/decorators/swagger.decorator';
 import { Request } from 'express';
 import { Role } from 'src/common/enums/role.enum';
+import { PremissionsDecorator } from '../../common/decorators/permissions.decorator';
+import { Premissions } from '../../common/enums/premisions.enums';
 
 @ApiTags('vacation')
 @Controller('vacation')
@@ -19,6 +21,7 @@ export class VacationController {
     @ApiResult(Vacations, { isArray: true })
     @Get("allvacations")
     @Roles("administrator", "superadministrator")
+    @PremissionsDecorator(Premissions.READ)
     async getAllVacations(@Req() req: Request): Promise<Vacations[] | ApiResponse>{
         if (req.user.role === Role.SUPER_ADMIN) {
             return await this.vacationsServices.findAll();
@@ -31,6 +34,7 @@ export class VacationController {
     @ApiResult(Vacations, { isArray: true })
     @Get("myvacations")
     @Roles("user")
+    @PremissionsDecorator(Premissions.READ)
     async getMyVacations(@Req() req: Request): Promise<Vacations[] | ApiResponse>{
         return await this.vacationsServices.findAllForUser(req.user.id);
     }
@@ -40,6 +44,7 @@ export class VacationController {
     @ApiResult(Vacations)
     @Get("vacationbyid/:id")
     @Roles("user")
+    @PremissionsDecorator(Premissions.READ)
     async getVacationByIdForUser(@Param("id", ParseIntPipe) id: number, @Req() req: Request): Promise<Vacations | ApiResponse>{
         return await this.vacationsServices.findById(id, req.user.id);
     }
@@ -49,6 +54,7 @@ export class VacationController {
     @ApiResult(Vacations, { status: 201 })
     @Post("addvacations")
     @Roles("user")
+    @PremissionsDecorator(Premissions.CREATE)
     async addVacations(@Body() vacations: AddVacationsDto, @Req() req: Request): Promise<Vacations | ApiResponse>{
         return await this.vacationsServices.addVactions(vacations, req.user.id);
     }

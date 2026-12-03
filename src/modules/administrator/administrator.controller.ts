@@ -18,7 +18,7 @@ import { ApiAuth, ApiResult } from 'src/common/decorators/swagger.decorator';
 import { OrderGetAllDto } from '../orders/dtos/order.get.all.dto';
 import { TimeOfWorke } from 'src/entitets/entities/TimeOfWorke';
 import { Premissions } from '../../common/enums/premisions.enums';
-import { Permissions } from '../../common/decorators/permissions.decorator';
+import { PremissionsDecorator } from '../../common/decorators/permissions.decorator';
 
 @ApiTags('administrator')
 @Controller('administrator')
@@ -35,7 +35,7 @@ export class AdministratorController {
     @UseInterceptors(CacheRedisIntrceptor)
     @Get("all")
     @Roles("administrator")
-    @Permissions(Premissions.READ)
+    @PremissionsDecorator(Premissions.READ)
     async getAllAdministrator(): Promise<AdministratorInfoDto[] | ApiResponse>{   
         const adminstratorsData =  await this.admiServices.getAllAdmin();
         return adminstratorsData;
@@ -47,7 +47,7 @@ export class AdministratorController {
     @UseInterceptors(CacheRedisIntrceptor)
     @Get("")
     @Roles("administrator")
-    @Permissions(Premissions.READ)
+    @PremissionsDecorator(Premissions.READ)
     async getAdminstratorById(@Req() req: Request): Promise<AdministratorInfoDto | ApiResponse>{
         const administratorId = req.user.id;
 
@@ -61,7 +61,7 @@ export class AdministratorController {
     @ApiResult(AdministratorInfoDto, { status: 201 })
     @Post("add")//add role and guards of superadmin
     @Roles("superadministrator")
-    @Permissions(Premissions.CREATE)
+    @PremissionsDecorator(Premissions.CREATE)
     async addAdministrator(@Body() data: AdministratorAddDto): Promise<AdministratorInfoDto | ApiResponse>{
         return await this.admiServices.addAdministratorServices(data);
     }
@@ -71,7 +71,7 @@ export class AdministratorController {
     @ApiResult(TimeOfWorke, { status: 201, isArray: true })
     @Post("retrieve/timeofwork/")
     @Roles("administrator")
-    @Permissions(Premissions.READ)
+    @PremissionsDecorator(Premissions.READ)
     async retrieveUserTimeOfWork(@Body() data: EditUserTimeOfWorkDto, @Req() req: Request): Promise<TimeOfWorke[] | ApiResponse>{
         const userId = req.user.id;
         return await this.admiServices.retrieveUserTimeOfWork(data, userId);
@@ -82,7 +82,7 @@ export class AdministratorController {
     @ApiResult(TimeOfWorke, { status: 201 })
     @Post("update/timeofwork")
     @Roles("administrator")
-    @Permissions(Premissions.UPDATE)
+    @PremissionsDecorator(Premissions.UPDATE)
     async updateUserTimeOfWork(@Body() data: EditUserTimeOfWorkDto, @Req() req: Request): Promise<TimeOfWorke | ApiResponse>{
         return await this.admiServices.updateUserTimeOfWork(req.user.id, data);
     }
@@ -92,7 +92,7 @@ export class AdministratorController {
     @ApiResult(TimeOfWorke, { status: 201 })
     @Post("delete/timeofwork")
     @Roles("administrator")
-    @Permissions(Premissions.DELETE)
+    @PremissionsDecorator(Premissions.DELETE)
     async deleteUserTimeOfWork(@Body() data: DeleteUserTimeOfWorkDto, @Req() req: Request): Promise<TimeOfWorke | ApiResponse>{
         const userId = req.user.id;
         return await this.admiServices.deleteUserTimeOfWork(data, userId);
@@ -103,7 +103,7 @@ export class AdministratorController {
     @ApiResult(OrderGetAllDto, { isArray: true })
     @Get("get/allorders")
     @Roles("administrator", "superadministrator")
-    @Permissions(Premissions.READ)
+    @PremissionsDecorator(Premissions.READ)
     async getAllOrders(@Req() req: Request){
         return await this.OrdersServices.getAllOrders();
     }
@@ -113,7 +113,7 @@ export class AdministratorController {
     @ApiAuth("administrator")
     @Post("edit/adminstator")
     @Roles("administrator")
-    @Permissions(Premissions.UPDATE)
+    @PremissionsDecorator(Premissions.UPDATE)
     async editAdministrator(@Body() data: AdministratorAddDto, @Req() req: Request): Promise<ApiResponse>{
         return new ApiResponse(
             "error",
@@ -127,7 +127,7 @@ export class AdministratorController {
     @ApiResult(RequestVacationDto, { isArray: true })
     @Get("getallvactions")
     @Roles("administrator", "superadministrator")
-    @Permissions(Premissions.READ)
+    @PremissionsDecorator(Premissions.READ)
     async getAllVactionsByAdministrators(@Req() req: Request):Promise<RequestVacationDto[] | ApiResponse>{
         return await this.admiServices.administratrosDecideUserVaction(req.user.id, req.user.role);
     }
@@ -138,7 +138,7 @@ export class AdministratorController {
     @ApiResult(Vacations, { status: 201 })
     @Post("vactions/decides")
     @Roles("administrator", "superadministrator")
-    @Permissions(Premissions.UPDATE)
+    @PremissionsDecorator(Premissions.UPDATE)
     async administratrosDecideUserVaction2(@Body() data: DecideVacationDto, @Req() req: Request): Promise<Vacations | ApiResponse>{
         return await this.admiServices.editUserVactionbyAdmin(data, req.user.id, req.user.role);
     }

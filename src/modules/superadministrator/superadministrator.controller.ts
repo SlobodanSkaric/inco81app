@@ -9,6 +9,8 @@ import { AdministratorService } from '../administrator/administrator.service';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ApiAuth, ApiResult } from 'src/common/decorators/swagger.decorator';
 import { DeleteAdministratorDto } from './dtos/delete.administrator.dto';
+import { Premissions } from 'src/common/enums/premisions.enums';
+import { PremissionsDecorator } from 'src/common/decorators/permissions.decorator';
 
 @ApiTags('superadministrator')
 @Controller('superadministrator')
@@ -25,6 +27,7 @@ export class SuperadministratorController {
     @UseInterceptors(CacheRedisIntrceptor)
     @Get("")
     @Roles("superadministrator")
+    @PremissionsDecorator(Premissions.READ)
     async getSuperAdministrators( @Req() req: Request): Promise<SuperadministratorInfoDto | ApiResponse> {
         const superadministratorGetById = await this.superadmins.getUserById(req.user.id);
       
@@ -49,6 +52,7 @@ export class SuperadministratorController {
     @ApiOkResponse({ type: Boolean })
     @Post("delete/administrator")
     @Roles("superadministrator")
+    @PremissionsDecorator(Premissions.DELETE)
     async deleteAdministrator(@Body() body: DeleteAdministratorDto): Promise<boolean>{
         return await this.administrator.editAministators(body.id);
     }

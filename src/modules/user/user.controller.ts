@@ -5,13 +5,14 @@ import { UserInfoDto } from './dto/user.info.dto';
 import { UserAddDto } from './dto/user.add.dto';
 import { Roles } from 'src/common/decorators/role.decorator';
 import { Request } from 'express';
-import { Permissions } from 'src/common/decorators/permissions.decorator';
+import { PremissionsDecorator } from 'src/common/decorators/permissions.decorator';
 import { UserVisibilityDto } from './dto/user.visibility.dto';
 import { UserEditDto } from './dto/user.edit.dto';
 import { RedisService } from '../redis/redis.service';
 import { CacheRedisIntrceptor } from 'src/common/interceptors/cache.redis.interceptor';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ApiAuth, ApiResult } from 'src/common/decorators/swagger.decorator';
+import { Premissions } from '../../common/enums/premisions.enums';
 
 
 @ApiTags('user')
@@ -28,6 +29,7 @@ export class UserController {
     @UseInterceptors(CacheRedisIntrceptor)
     @Get("/all")
     @Roles("administrator")
+    @PremissionsDecorator(Premissions.READ)
     async getAll(@Req() req: Request): Promise<UserInfoDto[] | ApiResponse | any >{
         const adminId = req.user.id;
 
@@ -47,6 +49,7 @@ export class UserController {
     @UseInterceptors(CacheRedisIntrceptor)
     @Get("")
     @Roles("user")
+    @PremissionsDecorator(Premissions.READ)
     async getById(@Req() req: Request): Promise<UserInfoDto | ApiResponse>{     
         const userData = await this.userServices.getUserById(req.user.id);
         return userData;
@@ -58,7 +61,7 @@ export class UserController {
     @ApiResult(UserInfoDto, { status: 201 })
     @Post("/add")
     @Roles("administrator")
-    @Permissions("create")
+    @PremissionsDecorator(Premissions.CREATE)
     async addUser(@Body() data: UserAddDto, @Req() req: Request): Promise<UserInfoDto | ApiResponse>{
         return this.userServices.addUser(data, req.user.id);
     }
@@ -68,7 +71,7 @@ export class UserController {
     @ApiResult(undefined, { status: 201 })
     @Post("/delete")
     @Roles("administrator")
-    @Permissions("delete")
+    @PremissionsDecorator(Premissions.DELETE)
     async deleteUser(@Body() user_data: UserVisibilityDto, @Req() req: Request): Promise<ApiResponse>{
         return this.userServices.deleteUser(user_data, req.user.id);
     }
@@ -78,7 +81,7 @@ export class UserController {
     @ApiResult(UserInfoDto, { status: 201 })
     @Post("/edit")
     @Roles("user")
-    @Permissions("update")
+    @PremissionsDecorator(Premissions.UPDATE)
     async editUser(@Body() userData: UserEditDto, @Req() req: Request): Promise<UserInfoDto | ApiResponse>{
         return this.userServices.editUser(userData, req.user.id);
     }

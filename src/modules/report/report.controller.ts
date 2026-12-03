@@ -5,6 +5,8 @@ import { ApiBody, ApiCreatedResponse, ApiOperation, ApiTags } from '@nestjs/swag
 import { ApiAuth } from 'src/common/decorators/swagger.decorator';
 import { ReportDto } from './dto/report.dto';
 import { Request } from 'express';
+import { PremissionsDecorator } from '../../common/decorators/permissions.decorator';
+import { Premissions } from '../../common/enums/premisions.enums';
 
 @ApiTags('report')
 @Controller('report')
@@ -17,6 +19,7 @@ export class ReportController {
     @ApiCreatedResponse({ schema: { type: 'object', properties: { message: { type: 'string' } } } })
     @Post("/generate")
     @Roles("administrator", "superadministrator")
+    @PremissionsDecorator(Premissions.CREATE)
     async genrateReportes(@Body() report: ReportDto, @Req() req: Request){
         return this.reportServices.createPdfReport(report, req.user.id, req.user.role);
     }
