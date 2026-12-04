@@ -114,7 +114,7 @@ export class AdministratorService {
         }
     }
 
-    async editAministators(id: number):Promise<boolean>{
+    async deleteAministators(id: number):Promise<boolean>{
         try{
             const result = await this.dataSource.transaction(async (manager) => {
                 const admin = await manager.findOne(Users, {

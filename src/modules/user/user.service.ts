@@ -253,7 +253,7 @@ export class UserService {
         try{
             const saveUser = await this.userEntitets.save(user);
 
-            this.eventEmmiter.emit("",
+            this.eventEmmiter.emit("cache.invalidate",
                 new CacheIvalidationEvent(
                     [
                         `user:${saveUser.userId}:/user`,
