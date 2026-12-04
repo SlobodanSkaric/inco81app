@@ -54,7 +54,7 @@ export class SuperadministratorController {
     @Roles("superadministrator")
     @PremissionsDecorator(Premissions.DELETE)
     async deleteAdministrator(@Body() body: DeleteAdministratorDto): Promise<boolean>{
-        return await this.administrator.editAministators(body.id);
+        return await this.administrator.deleteAministators(body.id);
     }
 
 
