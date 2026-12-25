@@ -13,6 +13,7 @@ export interface RefreshSessionPayload {
     rotatedAt?: number;
     ip?: string;
     ua?: string;
+    clientFp?: string;
 }
 
 @Injectable()
@@ -32,12 +33,17 @@ export class RefreshSessionService {
     }
 
     async create(userId: string, role: Role, meta: { ip?: string; ua?: string }): Promise<{ sid: string; jti: string }> {
+        const clientFp = normalizeClient(meta.ua ?? "");
+        if (!clientFp) {
+            throw new UnauthorizedException("Missing client identity");
+        }
+
         const sid = randomUUID();
         const jti = randomUUID();
 
         await this.redisService.setJson(
             this.key(sid),
-            { userId, role, jti, ...meta },
+            { userId, role, jti, clientFp, ...meta },
             RefreshSessionService.TTL_SECONDS,
         );
         await this.redisService.addToSet(this.userKey(role, userId), sid, RefreshSessionService.TTL_SECONDS);
@@ -68,8 +74,8 @@ export class RefreshSessionService {
             }
 
             const current = normalizeClient(ipuaData.ua);
-            const stored = session.ua ? normalizeClient(session.ua) : null;
-            if (stored && current && stored !== current) {
+            const stored = session.clientFp ?? (session.ua ? normalizeClient(session.ua) : null);
+            if (!stored || !current || stored !== current) {
                 await this.redisService.unwatch();
                 await this.invalidate(sid);
                 throw new UnauthorizedException("Invalid user agent");
@@ -99,6 +105,7 @@ export class RefreshSessionService {
                 rotatedAt: now,
                 ip: ipuaData.ip ?? session.ip,
                 ua: session.ua ?? ipuaData.ua,
+                clientFp: session.clientFp ?? stored
             };
 
             const ok = await this.redisService.compareAndSetJson(

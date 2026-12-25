@@ -1,22 +1,34 @@
+import { UAParser } from "ua-parser-js";
+
+function slug(value: string | undefined): string{
+  const s = (value || "").trim().toLowerCase().replace(/\s+/g, "-");
+  return s || "unknown";
+}
+
+function majorOf(version: string | undefined, explicitMajor: string | undefined): string{
+  if (explicitMajor && /^\d+$/.test(explicitMajor)) return explicitMajor;
+  const m = (version ?? "").match(/^(\d+)/);
+  return m?.[1] ?? "0";
+}
+
+
+
+
 export function normalizeClient(ua: string): string | null{
-  if (!ua || ua === "unknown") return null;
+  if (!ua?.trim() || ua === "unknown") return null;
 
-  const lower = ua.toLowerCase();
+  const parser = new UAParser();
+  parser.setUA(ua);
+  const {browser, os} = parser.getResult();
 
-  let browser = "other";
+ 
+  const browserName = slug(browser.name);
+  const osName = slug(os.name);
 
-  if (lower.includes("edg/")) browser = "edge";
-  else if (lower.includes("chrome/") && !lower.includes("edg/")) browser = "chrome";
-  else if (lower.includes("firefox/")) browser = "firefox";
-  else if (lower.includes("safari/") && !lower.includes("chrome/")) browser = "safari";
+  if (browserName === "unknown" || osName === "unknown") return null;
 
-  let os = "other";
+  const browserMajor = majorOf(browser.version, (browser as {major?: string}).major);
+  const osMajor = majorOf(os.version, (os as {major?: string}).major);
 
-  if (lower.includes("windows")) os = "windows";
-  else if (lower.includes("android")) os = "android";
-  else if (lower.includes("iphone") || lower.includes("ipad")) os = "ios";
-  else if (lower.includes("mac os")) os = "macos";
-  else if (lower.includes("linux")) os = "linux";
-  
-  return `${browser}|${os}`;
+  return `${browserName}|${browserMajor}|${osName}|${osMajor}`;
 }
