@@ -24,6 +24,7 @@
     "migration:run": "typeorm-ts-node-commonjs migration:run -d ormconfig.ts",
     "migration:revert": "typeorm-ts-node-commonjs migration:revert -d ormconfig.ts",
     "migration:show": "typeorm-ts-node-commonjs migration:show -d ormconfig.ts",
+    "seeds": "ts-node -r tsconfig-paths/register src/cli/seeds/seed-confs/seed.ts",
     "superadmin:create": "ts-node -r tsconfig-paths/register src/cli/create-superadministrators.ts",
     "superadmin:create:prod": "node dist/cli/create-superadministrators.js"
   },
