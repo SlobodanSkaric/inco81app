@@ -5,6 +5,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { Customers } from 'src/entitets/entities/Customers';
 import { CustomersController } from './customers.controller';
 import { RedisModule } from '../redis/redis.module';
+import { AuthService } from '../auth/auth.service';
 
 @Module({
   imports: [TypeOrmModule.forFeature([Customers]), RedisModule],

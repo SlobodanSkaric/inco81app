@@ -29,7 +29,7 @@ export class Users {
   @Column("varchar", {name: "email",unique: true,length: 128})
   email: string;
 
-   @Column("varchar", {name: "password",unique: false,length: 256})
+   @Column("varchar", {name: "password",unique: false,length: 256, select: false})
   password: string;
 
   @Column("varchar", {name: "phonenumber",unique: true,length: 128, nullable: true})
