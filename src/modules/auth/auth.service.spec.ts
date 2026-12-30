@@ -31,14 +31,21 @@ const mockRefreshSessionService = {
 };
 
 const mockCustomersService = {
-  getByEmail: jest.fn(),
+  findCustomerInActive: jest.fn(),
 };
 
 const mockRedisService = {};
 
-async function createAuthModule(authUserOverrides: Partial<{ getUserByEmail: jest.Mock }> = {}) {
+async function createAuthModule(
+  authUserOverrides: Partial<{
+    getCredentialsUserByEmail: jest.Mock;
+    getCredentialsCustomersByEmail: jest.Mock;
+  }> = {},
+) {
   const authUserMock = {
-    getUserByEmail: jest.fn(),
+    getCredentialsUserByEmail: jest.fn(),
+    getCredentialsCustomersByEmail: jest.fn(),
+    findByIdAndRole: jest.fn(),
     ...authUserOverrides,
   };
 
@@ -90,7 +97,7 @@ describe('AuthServiceAdminstrator', () => {
   });
 
   it('Admin login with correct credentials', async () => {
-    jest.spyOn(authUserService, 'getUserByEmail').mockResolvedValue(mockAdminstrator as any);
+    jest.spyOn(authUserService, 'getCredentialsUserByEmail').mockResolvedValue(mockAdminstrator as any);
     jest.spyOn(bcrypt, 'compare').mockResolvedValue(true as never);
     jest
       .spyOn(jwtService, 'signAsync')
@@ -116,7 +123,7 @@ describe('AuthServiceAdminstrator', () => {
   });
 
   it('Admin login with incorrect email', async () => {
-    jest.spyOn(authUserService, 'getUserByEmail').mockResolvedValue(null);
+    jest.spyOn(authUserService, 'getCredentialsUserByEmail').mockResolvedValue(null);
 
     await expect(
       service.adminstratorLogin({ email: 'incorrect@gmail.com', password: 'password' }, loginMeta),
@@ -132,7 +139,7 @@ describe('AuthServiceAdminstrator', () => {
   });
 
   it('Admin login with incorrect password', async () => {
-    jest.spyOn(authUserService, 'getUserByEmail').mockResolvedValue(mockAdminstrator as any);
+    jest.spyOn(authUserService, 'getCredentialsUserByEmail').mockResolvedValue(mockAdminstrator as any);
     jest.spyOn(bcrypt, 'compare').mockResolvedValue(false as never);
 
     await expect(
@@ -176,7 +183,7 @@ describe('AuthServiceUser', () => {
   });
 
   it('User login with correct credencials', async () => {
-    jest.spyOn(authUserService, 'getUserByEmail').mockResolvedValue(mockUser as any);
+    jest.spyOn(authUserService, 'getCredentialsUserByEmail').mockResolvedValue(mockUser as any);
     jest.spyOn(bcrypt, 'compare').mockResolvedValue(true as never);
     jest
       .spyOn(jwtService, 'signAsync')
@@ -204,7 +211,7 @@ describe('AuthServiceUser', () => {
   });
 
   it('User login with incorrect email', async () => {
-    jest.spyOn(authUserService, 'getUserByEmail').mockResolvedValue(null);
+    jest.spyOn(authUserService, 'getCredentialsUserByEmail').mockResolvedValue(null);
 
     await expect(
       service.userLogin({ email: 'incorrect@gmail.com', password: 'password' }, loginMeta),
@@ -214,7 +221,7 @@ describe('AuthServiceUser', () => {
   });
 
   it('User login with incorrect password', async () => {
-    jest.spyOn(authUserService, 'getUserByEmail').mockResolvedValue(mockUser as any);
+    jest.spyOn(authUserService, 'getCredentialsUserByEmail').mockResolvedValue(mockUser as any);
     jest.spyOn(bcrypt, 'compare').mockResolvedValue(false as never);
 
     await expect(
@@ -255,7 +262,7 @@ describe('Login superadministrators', () => {
   });
 
   it('Login superadmibnistrators with correct credentcials', async () => {
-    jest.spyOn(authUserService, 'getUserByEmail').mockResolvedValue(mockSuperadministrator as any);
+    jest.spyOn(authUserService, 'getCredentialsUserByEmail').mockResolvedValue(mockSuperadministrator as any);
     jest.spyOn(bcrypt, 'compare').mockResolvedValue(true as never);
     jest
       .spyOn(jwtService, 'signAsync')
@@ -280,7 +287,7 @@ describe('Login superadministrators', () => {
   });
 
   it('Login superadministrators with incorrect email', async () => {
-    jest.spyOn(authUserService, 'getUserByEmail').mockResolvedValue(null);
+    jest.spyOn(authUserService, 'getCredentialsUserByEmail').mockResolvedValue(null);
 
     await expect(
       service.loginSuperAdministrators(
@@ -293,7 +300,7 @@ describe('Login superadministrators', () => {
   });
 
   it('Login superadministrators with incorect password', async () => {
-    jest.spyOn(authUserService, 'getUserByEmail').mockResolvedValue(mockSuperadministrator as any);
+    jest.spyOn(authUserService, 'getCredentialsUserByEmail').mockResolvedValue(mockSuperadministrator as any);
     jest.spyOn(bcrypt, 'compare').mockResolvedValue(false as never);
 
     await expect(
@@ -303,6 +310,87 @@ describe('Login superadministrators', () => {
       ),
     ).rejects.toBeInstanceOf(HttpException);
     expect(mockLoginAttemptsService.assetorsNotLocked).toHaveBeenCalled();
+    expect(mockLoginAttemptsService.resetFailures).not.toHaveBeenCalled();
+  });
+});
+
+describe('Login customers', () => {
+  let service: AuthService;
+  let authUserService: AuthUserServices;
+  let jwtService: JwtService;
+
+  const mockCustomer = {
+    customerId: 1,
+    customerName: 'Slobodan',
+    contactEmail: 'slobodan.skaric@gmail.com',
+    phoneNumber: '123456789',
+    address: 'Some Address',
+    password: 'hashedpassword',
+    role: Role.CUSTOMER,
+    isActive: true,
+  };
+
+  beforeEach(async () => {
+    jest.clearAllMocks();
+    ({ service, authUserService, jwtService } = await createAuthModule());
+  });
+
+  it('Customer login with correct credentials', async () => {
+    jest.spyOn(authUserService, 'getCredentialsCustomersByEmail').mockResolvedValue(mockCustomer as any);
+    jest.spyOn(bcrypt, 'compare').mockResolvedValue(true as never);
+    jest
+      .spyOn(jwtService, 'signAsync')
+      .mockResolvedValueOnce('accessToken')
+      .mockResolvedValueOnce('refreshToken');
+
+    const result = await service.loginCutomers(
+      { email: 'slobodan.skaric@gmail.com', password: 'password' },
+      loginMeta,
+    );
+
+    expect(authUserService.getCredentialsCustomersByEmail).toHaveBeenCalledWith(
+      'slobodan.skaric@gmail.com',
+    );
+    expect(authUserService.getCredentialsUserByEmail).not.toHaveBeenCalled();
+    expect(result).toEqual({
+      accessToken: 'accessToken',
+      refreshToken: 'refreshToken',
+      customersInfo: {
+        customerId: 1,
+        customerName: 'Slobodan',
+        isActive: true,
+        contactEmail: 'slobodan.skaric@gmail.com',
+        phoneNumber: '123456789',
+        address: 'Some Address',
+      },
+    });
+    expect(mockLoginAttemptsService.resetFailures).toHaveBeenCalled();
+  });
+
+  it('Customer login with incorrect email', async () => {
+    jest.spyOn(authUserService, 'getCredentialsCustomersByEmail').mockResolvedValue(null);
+
+    await expect(
+      service.loginCutomers({ email: 'incorrect@gmail.com', password: 'password' }, loginMeta),
+    ).rejects.toMatchObject({ status: HttpStatus.UNAUTHORIZED });
+    expect(mockLoginAttemptsService.assetorsNotLocked).toHaveBeenCalledWith(
+      'customers',
+      'incorrect@gmail.com',
+      loginMeta.ip,
+    );
+    expect(mockLoginAttemptsService.resetFailures).not.toHaveBeenCalled();
+  });
+
+  it('Customer login with incorrect password', async () => {
+    jest.spyOn(authUserService, 'getCredentialsCustomersByEmail').mockResolvedValue(mockCustomer as any);
+    jest.spyOn(bcrypt, 'compare').mockResolvedValue(false as never);
+
+    await expect(
+      service.loginCutomers(
+        { email: 'slobodan.skaric@gmail.com', password: 'incorrectpassword' },
+        loginMeta,
+      ),
+    ).rejects.toBeInstanceOf(HttpException);
     expect(mockLoginAttemptsService.resetFailures).not.toHaveBeenCalled();
   });
 });

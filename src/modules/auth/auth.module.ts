@@ -23,7 +23,7 @@ import { JwtAuthGuards } from './jwtAuthGuards';
 
 @Module({
   controllers: [AuthController],
-  providers: [AuthService, JwtStrategy, JwtRefreshStrategy, AuthUserServices, LoginAttemptsService, RefreshSessionService, AuthSessionsListener, JwtAuthGuards],
+  providers: [AuthService, ConfigService, JwtStrategy, JwtRefreshStrategy, AuthUserServices, LoginAttemptsService, RefreshSessionService, AuthSessionsListener, JwtAuthGuards],
   exports: [JwtAuthGuards, AuthService],
   imports: [
     PassportModule.register({ defaultStrategy: 'jwt' }),

@@ -10,7 +10,7 @@ export class Customers {
     @Column("varchar", { name: "customer_name", length: 255 })
     customerName: string;
 
-    @Column("varchar", { name:"password", length: 255 })
+    @Column("varchar", { name:"password", length: 255, select: false })
     password: string;
 
     @Column("boolean", { name: "is_active", default: true })

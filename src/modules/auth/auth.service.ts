@@ -46,9 +46,9 @@ export class AuthService {
         let user: any = null;
 
         if(role === Role.CUSTOMER){
-            user = await this.customersService.getByEmail(email);
+            user = await this.authUserServices.getCredentialsCustomersByEmail(email) as Customers | null;
         }else{
-            user = await this.authUserServices.getUserByEmail(email) as Users | null;
+            user = await this.authUserServices.getCredentialsUserByEmail(email) as Users | null;
         }
 
         const passwordChecked = await bcrypt.compare(password, user?.password || AuthService.DUMMY_HASH);

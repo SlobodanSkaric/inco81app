@@ -41,7 +41,7 @@ export class CustomersService {
         }
     }
 
-    async getByEmail(email: string): Promise<Customers | null>{
+    async getByEmail(email: string): Promise<GetCustomersDto | null>{
         try{
             const customers = await this.customersRepository.findOne({ where : { contactEmail: email.trim().toLowerCase() }});
 
@@ -49,7 +49,7 @@ export class CustomersService {
                 return null;
             }
             
-            return customers;
+            return new GetCustomersDto(customers.customerId, customers.customerName, customers.isActive, customers.contactEmail, customers.phoneNumber ? customers.phoneNumber : "", customers.address ? customers.address : "");
         }catch(error){
             this.logger.error(`Error getting customer by email: ${email}`, error);
             throw new InternalServerErrorException("Database query failed");
