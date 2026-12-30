@@ -6,6 +6,10 @@ import { seedJobInformations } from "../job.information.seed";
 import { printReports } from "./seed.report";
 import { seedCustomers } from "../customers.seed";
 import { seedOrders } from "../orders.seed";
+import { seedOrderItems } from "../order.items.seed";
+import { seedPayments } from "../payments.seed";
+import { seedSuperPrices } from "../super.prices.seed";
+import { seedTimeOfWork } from "../time.of.work.seed";
 
 const logger = new Logger("Seeder");
 logger.log("Seeding data...");
@@ -27,6 +31,10 @@ async function run(): Promise<void> {
         await seedJobInformations(AppDataSource);
         await seedCustomers(AppDataSource);
         await seedOrders(AppDataSource);
+        await seedOrderItems(AppDataSource);
+        await seedPayments(AppDataSource);
+        await seedSuperPrices(AppDataSource);
+        await seedTimeOfWork(AppDataSource);
         await queryRunner.commitTransaction();
         printReports();
     }catch(error){

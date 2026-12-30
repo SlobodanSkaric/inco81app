@@ -141,7 +141,35 @@ Useful migration scripts:
 npm run superadmin:create
 ```
 
-### 7. Run the application
+### 7. Seed the database (optional, development)
+
+Sample rows for local/dev databases are created with:
+
+```bash
+npm run seeds
+```
+
+Run this **after** `npm run migration:run`. Seeding is skipped when `NODE_ENV=production`, unless `ALLOW_SEED=true` is set.
+
+Seed files live in `src/cli/seeds/`, one file per table (for example `items.seed.ts`, `orders.seed.ts`). Shared runner and report helpers are in `src/cli/seeds/seed-confs/`:
+
+| Path | Role |
+| --- | --- |
+| `src/cli/seeds/*.seed.ts` | Seed data and insert logic for one table |
+| `src/cli/seeds/seed-confs/seed.ts` | Entry point: runs seeds in FK order, then prints the report |
+| `src/cli/seeds/seed-confs/seed.report.ts` | Collects seed results and prints them at the end |
+
+To add a seed for another table:
+
+1. Create `src/cli/seeds/<table>.seed.ts` and export a `seed…(dataSource)` function.
+2. Match entity property names and types (`userId: 7`, not a `Users` object; decimal fields as strings where the entity uses `string`).
+3. Skip rows that already exist so the seed can be re-run.
+4. Import and call the function from `src/cli/seeds/seed-confs/seed.ts`, after the tables it depends on.
+5. Call `seedReport("…")` at the end of that seed so it appears in the final report.
+
+Related rows must already exist (users, customers, orders, items) because seeds use foreign keys. Seeds do not replace `superadmin:create` for real admin accounts.
+
+### 8. Run the application
 
 ```bash
 # development (watch mode)
@@ -174,6 +202,7 @@ Starts MySQL, Redis, and the Nest app. Ensure `.env` exists; Compose overrides D
 | `npm run build` | Compile to `dist/` |
 | `npm run start:prod` | Run compiled app |
 | `npm run migration:run` | Run DB migrations |
+| `npm run seeds` | Seed sample data (`src/cli/seeds`) |
 | `npm run superadmin:create` | CLI: create super admin |
 | `npm run lint` | ESLint |
 | `npm run test` | Unit tests |
