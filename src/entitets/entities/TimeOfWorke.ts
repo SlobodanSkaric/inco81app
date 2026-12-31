@@ -1,6 +1,7 @@
 import {
   Column,
   Entity,
+  Index,
   JoinColumn,
   ManyToOne,
   PrimaryGeneratedColumn,
@@ -8,6 +9,7 @@ import {
 import { Users } from "./Users";
 
 @Entity("time_of_worke")
+@Index("UQ_time_of_worke_open_user", ["openUserId"], { unique: true })
 export class TimeOfWorke {
   @PrimaryGeneratedColumn({ type: "int", name: "time_of_worke_id" })
   timeOfWorkeId: number;

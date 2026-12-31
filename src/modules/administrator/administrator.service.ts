@@ -1,6 +1,6 @@
 import { ConflictException, Injectable, InternalServerErrorException, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, IsNull, Not, Repository } from 'typeorm';
+import { DataSource, EntityManager, IsNull, Not, Repository } from 'typeorm';
 import { AdministratorInfoDto } from './dto/administrator.info.dto';
 import { ApiResponse } from 'src/misc/api.response.dto';
 import { AdministratorAddDto } from './dto/administrator.add.dto';
@@ -190,6 +190,14 @@ export class AdministratorService {
         }
         
 
+    private isDuplicateKeyError(error: unknown): boolean {
+        if (!(error instanceof Object)) {
+            return false;
+        }
+        const err = error as { errno?: number; code?: string };
+        return err.errno === 1062 || err.code === "ER_DUP_ENTRY" || err.errno === 23505;
+    }
+
     private async assertManagedUser(employeeUserId: number, managerId: number): Promise<Users | ApiResponse> {
         const checkedScop = await this.administratorEntitets.findOne({
             where: { userId: employeeUserId, role: Role.USER, visibility: 1, managerId },
@@ -198,6 +206,21 @@ export class AdministratorService {
             return new ApiResponse("error", 404, "Administrator for this user is not found");
         }
         return checkedScop;
+    }
+
+    private async lockManagedUser(
+        manager: EntityManager,
+        employeeUserId: number,
+        managerId: number,
+    ): Promise<Users> {
+        const user = await manager.findOne(Users, {
+            where: { userId: employeeUserId, role: Role.USER, visibility: 1 },
+            lock: { mode: "pessimistic_write" },
+        });
+        if (!user || user.managerId !== managerId) {
+            txAbort("error", 404, "Administrator for this user is not found");
+        }
+        return user;
     }
 
     private calendarDayFromDateTimeInput(dateEndTime: string): string | ApiResponse {
@@ -260,46 +283,56 @@ export class AdministratorService {
             }
             
             const { start: dayStart, end: dayEnd } = calendarRangeBounds(checkedInDay, checkedInDay);
-            const result = await this.timeOfWorkeEntitets.createQueryBuilder("time_of_works")
-                .where("time_of_works.checked_in >= :dayStart", { dayStart })
-                .andWhere("time_of_works.checked_in <= :dayEnd", { dayEnd })
-                .andWhere("time_of_works.user_id = :userId", { userId: data.userId })
-                .andWhere("time_of_works.status = :status", { status: 0 })
-                .andWhere("time_of_works.checked_out IS NULL")
-                .orderBy("time_of_works.checked_in", "DESC")
-                .getOne();
+            const updated = await runInTransaction(this.dataSource, async (manager) => {
+                await this.lockManagedUser(manager, data.userId, userId);
 
-            if (!result) {
-                return new ApiResponse("error", 404, "Time of work for this user is not found");
-            }
-
-            if (result.checked_in && excangeDate.getTime() < result.checked_in.getTime()) {
-                return new ApiResponse("error", 400, "checked_out must be after checked_in");
-            }
-
-            if (result.checked_in) {
-                const overlap = await this.timeOfWorkeEntitets
-                    .createQueryBuilder("t")
-                    .where("t.user_id = :userId", { userId: data.userId })
-                    .andWhere("t.timeOfWorkeId != :id", { id: result.timeOfWorkeId })
-                    .andWhere("t.status = :status", { status: 0 })
-                    .andWhere("t.checked_in IS NOT NULL")
-                    .andWhere("t.checked_in < :end", { end: excangeDate })
-                    .andWhere("(t.checked_out IS NULL OR t.checked_out > :start)", { start: result.checked_in })
+                const result = await manager
+                    .getRepository(TimeOfWorke)
+                    .createQueryBuilder("time_of_works")
+                    .where("time_of_works.checked_in >= :dayStart", { dayStart })
+                    .andWhere("time_of_works.checked_in <= :dayEnd", { dayEnd })
+                    .andWhere("time_of_works.user_id = :userId", { userId: data.userId })
+                    .andWhere("time_of_works.status = :status", { status: 0 })
+                    .andWhere("time_of_works.checked_out IS NULL")
+                    .orderBy("time_of_works.checked_in", "DESC")
                     .getOne();
 
-                if (overlap) {
-                    return new ApiResponse(
-                        "error",
-                        409,
-                        "Updated shift overlaps another time-of-work entry",
-                    );
+                if (!result) {
+                    txAbort("error", 404, "Time of work for this user is not found");
                 }
+
+                if (result.checked_in && excangeDate.getTime() < result.checked_in.getTime()) {
+                    txAbort("error", 400, "checked_out must be after checked_in");
+                }
+
+                if (result.checked_in) {
+                    const overlap = await manager
+                        .getRepository(TimeOfWorke)
+                        .createQueryBuilder("t")
+                        .where("t.user_id = :userId", { userId: data.userId })
+                        .andWhere("t.timeOfWorkeId != :id", { id: result.timeOfWorkeId })
+                        .andWhere("t.status = :status", { status: 0 })
+                        .andWhere("t.checked_in IS NOT NULL")
+                        .andWhere("t.checked_in < :end", { end: excangeDate })
+                        .andWhere("(t.checked_out IS NULL OR t.checked_out > :start)", { start: result.checked_in })
+                        .getOne();
+
+                    if (overlap) {
+                        txAbort(
+                            "error",
+                            409,
+                            "Updated shift overlaps another time-of-work entry",
+                        );
+                    }
+                }
+
+                result.checked_out = excangeDate;
+                return manager.save(result);
+            });
+
+            if (updated instanceof ApiResponse) {
+                return updated;
             }
-
-            result.checked_out = excangeDate;
-
-            const updated = await this.timeOfWorkeEntitets.save(result);
 
             this.eventEmmiter.emit(
                 "cache.invalidate",
@@ -317,6 +350,9 @@ export class AdministratorService {
             );
             return updated;
         } catch (err: unknown) {
+            if (this.isDuplicateKeyError(err)) {
+                return new ApiResponse("error", 409, "Updated shift overlaps another time-of-work entry");
+            }
             this.logger.error('Failed to update time of work', err instanceof Error ? err.stack : err);
             return new ApiResponse("error", 500, "Failed to update time of work");
         }
@@ -327,39 +363,53 @@ export class AdministratorService {
         if (checkedScop instanceof ApiResponse) {
             return checkedScop;
         }
-        const getTimeOfWorForUser = await this.timeOfWorkeEntitets.findOne({ where: { timeOfWorkeId: data.timeOfWorkeId, user: { userId: data.userId } as Users } });
 
-        if(!getTimeOfWorForUser){
-            return new ApiResponse("error", 404, "Time of work for this user is not exists");
-        }
+        return runInTransaction(this.dataSource, async (manager) => {
+            await this.lockManagedUser(manager, data.userId, userId);
 
-        if(getTimeOfWorForUser.status === data.status){
-            return new ApiResponse("error", 409, "Time of work for this user is already in this status");
-        }
+            const getTimeOfWorForUser = await manager.findOne(TimeOfWorke, {
+                where: { timeOfWorkeId: data.timeOfWorkeId, user: { userId: data.userId } as Users },
+            });
 
-        // Soft-delete must also close an open shift so open_user_id clears via
-        // checked_out (not only status) and the row is not left as a ghost open shift.
-        const patch: Partial<TimeOfWorke> = { status: data.status };
-        if (
-            data.status !== 0 &&
-            getTimeOfWorForUser.checked_out == null &&
-            getTimeOfWorForUser.checked_in != null
-        ) {
-            patch.checked_out = getTimeOfWorForUser.checked_in;
-        }
+            if(!getTimeOfWorForUser){
+                txAbort("error", 404, "Time of work for this user is not exists");
+            }
 
-        const deleteTimeOfWorkUser = await this.timeOfWorkeEntitets.update(
-            { timeOfWorkeId: data.timeOfWorkeId },
-            patch,
-        );
+            if(getTimeOfWorForUser.status === data.status){
+                txAbort("error", 409, "Time of work for this user is already in this status");
+            }
 
-        if(deleteTimeOfWorkUser.affected === 0){
-            return new ApiResponse("error", 400, "Can not delete time of work for this user");
-        }
+            // Soft-delete must also close an open shift so open_user_id clears via
+            // checked_out (not only status) and the row is not left as a ghost open shift.
+            const patch: Partial<TimeOfWorke> = { status: data.status };
+            if (
+                data.status !== 0 &&
+                getTimeOfWorForUser.checked_out == null &&
+                getTimeOfWorForUser.checked_in != null
+            ) {
+                patch.checked_out = getTimeOfWorForUser.checked_in;
+            }
 
-        const getUpdateTimeOfWork = await this.timeOfWorkeEntitets.findOne({ where: { timeOfWorkeId: data.timeOfWorkeId } });
+            const deleteTimeOfWorkUser = await manager.update(
+                TimeOfWorke,
+                { timeOfWorkeId: data.timeOfWorkeId },
+                patch,
+            );
 
-        return getUpdateTimeOfWork;
+            if(deleteTimeOfWorkUser.affected === 0){
+                txAbort("error", 400, "Can not delete time of work for this user");
+            }
+
+            const getUpdateTimeOfWork = await manager.findOne(TimeOfWorke, {
+                where: { timeOfWorkeId: data.timeOfWorkeId },
+            });
+
+            if (!getUpdateTimeOfWork) {
+                txAbort("error", 404, "Time of work for this user is not exists");
+            }
+
+            return getUpdateTimeOfWork;
+        });
     }
 
     async administratrosDecideUserVaction(
