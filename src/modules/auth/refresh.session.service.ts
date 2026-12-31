@@ -51,7 +51,7 @@ export class RefreshSessionService {
     }
 
     /**
-     * Atomically rotate refresh jti using Redis WATCH/MULTI compare-and-set.
+     * Atomically rotate refresh jti using Redis Lua compare-and-set.
      * Concurrent rotations with the same jti: only one wins; loser retries or fails.
      */
     async rotate(
@@ -65,18 +65,15 @@ export class RefreshSessionService {
         const maxAttempts = 5;
 
         for (let attempt = 0; attempt < maxAttempts; attempt++) {
-            await this.redisService.watch(key);
             const session = (await this.redisService.get<RefreshSessionPayload>(key)) as RefreshSessionPayload | null;
 
             if (!session || session.userId !== userId || session.role !== role) {
-                await this.redisService.unwatch();
                 throw new UnauthorizedException("Invalid session");
             }
 
             const current = normalizeClient(ipuaData.ua);
             const stored = session.clientFp ?? (session.ua ? normalizeClient(session.ua) : null);
             if (!stored || !current || stored !== current) {
-                await this.redisService.unwatch();
                 await this.invalidate(sid);
                 throw new UnauthorizedException("Invalid user agent");
             }
@@ -87,12 +84,10 @@ export class RefreshSessionService {
                 now - (session.rotatedAt ?? 0) < RefreshSessionService.REUSE_GRACE_MS;
 
             if (justRotated) {
-                await this.redisService.unwatch();
                 return session.jti;
             }
 
             if (session.jti !== presentedJti) {
-                await this.redisService.unwatch();
                 await this.invalidate(sid);
                 throw new UnauthorizedException("Invalid JTI");
             }
@@ -108,8 +103,9 @@ export class RefreshSessionService {
                 clientFp: session.clientFp ?? stored
             };
 
-            const ok = await this.redisService.compareAndSetJson(
+            const ok = await this.redisService.casRefreshSessionJson(
                 key,
+                presentedJti,
                 nextPayload,
                 RefreshSessionService.TTL_SECONDS,
             );
@@ -122,7 +118,6 @@ export class RefreshSessionService {
                 );
                 return jti;
             }
-            // Contention — retry with a fresh watch
         }
 
         throw new UnauthorizedException("Invalid session");

@@ -135,24 +135,35 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
         await this.redisClient.set(key, JSON.stringify(value), {EX: ttlSeconds});
     }
 
-    async watch(key: string): Promise<void> {
-        await this.redisClient.watch(key);
-    }
-
-    async unwatch(): Promise<void> {
-        await this.redisClient.unwatch();
-    }
-
     /**
-     * SET inside a MULTI after WATCH. Returns false if another client changed the key
-     * (exec returns null) — caller should retry.
+     * Atomic refresh-jti CAS. Runs entirely on the Redis server, so it is safe
+     * on the shared client connection. Returns false when the key is gone or jti
+     * no longer matches — caller should retry.
      */
-    async compareAndSetJson(key: string, value: unknown, ttlSeconds: number): Promise<boolean> {
-        const result = await this.redisClient
-            .multi()
-            .set(key, JSON.stringify(value), { EX: ttlSeconds })
-            .exec();
-        return result !== null;
+    private static readonly CAS_REFRESH_JTI = `
+local raw = redis.call('GET', KEYS[1])
+if not raw then
+  return 0
+end
+local session = cjson.decode(raw)
+if session['jti'] ~= ARGV[1] then
+  return 0
+end
+redis.call('SET', KEYS[1], ARGV[2], 'EX', ARGV[3])
+return 1
+`;
+
+    async casRefreshSessionJson(
+        key: string,
+        expectedJti: string,
+        nextPayload: unknown,
+        ttlSeconds: number,
+    ): Promise<boolean> {
+        const result = await this.redisClient.eval(RedisService.CAS_REFRESH_JTI, {
+            keys: [key],
+            arguments: [expectedJti, JSON.stringify(nextPayload), String(ttlSeconds)],
+        });
+        return Number(result) === 1;
     }
 
     async addToSet(key: string, value: any, ttlSeconds: number): Promise<void>{
