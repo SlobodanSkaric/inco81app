@@ -247,6 +247,7 @@ export class TimeofworkService {
         return new ApiResponse("error", 400, "Invalid date format");
        }
 
+       try {
        const result = await runInTransaction(this.dataSource, async(manager) =>{
             const timeOfWork = await manager.getRepository(TimeOfWorke).findOne({
                 where: { timeOfWorkeId: data.id},
@@ -276,8 +277,17 @@ export class TimeofworkService {
                 txAbort("error", 403, "You are not authorized to update this time of work");
             }
 
-            const checkedIn = parsedStartTime ?? timeOfWork.checked_in;
-            const checkedOut = parsedEndTime ?? timeOfWork.checked_out;
+            const lockedShift = await manager.getRepository(TimeOfWorke).findOne({
+                where: { timeOfWorkeId: data.id },
+                relations: { user: true },
+            });
+
+            if(!lockedShift){
+                txAbort("error", 404, "Time of work for this id is not exists");
+            }
+
+            const checkedIn = parsedStartTime ?? lockedShift.checked_in;
+            const checkedOut = parsedEndTime ?? lockedShift.checked_out;
 
             if(checkedIn && checkedOut && checkedIn.getTime() > checkedOut.getTime()){
                 txAbort("error", 400, "Start time must be before end time");
@@ -333,5 +343,11 @@ export class TimeofworkService {
 
        this.invalidateTimeOfWorkCache(result.ownerUserId, userAdminId);
        return result.update;
-   }
+       } catch (error) {
+            if (this.isDuplicateKeyError(error)) {
+                return new ApiResponse("error", 409, "Time of work is already exists");
+            }
+            throw error;
+       }
+    }
 }
